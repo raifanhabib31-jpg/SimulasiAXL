@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi BCD-to-7-Segment Decoder — IC 7447 (Common Anode)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273449;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --seg-on: #ff3b30;
+      --seg-on-glow: rgba(255, 59, 48, 0.55);
+      --seg-off: #333a47;
+      --low-bg: rgba(34, 197, 94, 0.16);
+      --low-text: #4ade80;
+      --low-border: rgba(74, 222, 128, 0.45);
+      --open-bg: rgba(148, 163, 184, 0.12);
+      --open-text: #cbd5e1;
+      --open-border: rgba(148, 163, 184, 0.3);
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(251, 191, 36, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 28px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title-group h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .btn-secondary.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 920px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge-ic {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Input BCD */
+    .bcd-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .bit-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bit-label {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .bit-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 92px;
+      border-radius: 14px;
+      font-size: 2.1rem;
+      font-weight: 800;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bit-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .bit-btn[data-val="1"] {
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+      border-color: var(--accent);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .bit-weight {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      padding: 3px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Readout Status */
+    .readout-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .readout-primary {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .code-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--accent);
+    }
+
+    .digit-highlight {
+      color: #fde047;
+    }
+
+    .invalid-banner {
+      display: none;
+      margin-top: 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-weight: 700;
+      font-size: 0.98rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .invalid-banner.visible {
+      display: flex;
+    }
+
+    .pattern-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    /* Current Path Panel */
+    .current-path-panel {
+      display: none;
+      background: #0b1324;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .current-path-panel.visible {
+      display: flex;
+    }
+
+    .current-path-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .flow-node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 8px;
+      color: var(--text);
+    }
+
+    .flow-node.low-node {
+      background: var(--low-bg);
+      border-color: var(--low-border);
+      color: var(--low-text);
+    }
+
+    .flow-arrow {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    .current-path-note {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Display & Output Section */
+    .display-output-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: center;
+      flex: 1;
+    }
+
+    @media (max-width: 600px) {
+      .display-output-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .seven-seg-housing {
+      background: #090c12;
+      border: 2px solid #2c3444;
+      border-radius: 18px;
+      padding: 20px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .ca-header {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fda4af;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    svg#sevenSegSvg {
+      width: 100%;
+      max-width: 240px;
+      height: auto;
+      display: block;
+    }
+
+    .segment {
+      fill: var(--seg-off);
+      transition: fill 0.14s ease, filter 0.14s ease;
+    }
+
+    .segment.on {
+      fill: var(--seg-on);
+      filter: drop-shadow(0 0 10px var(--seg-on-glow));
+    }
+
+    .seg-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      fill: #cbd5e1;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    .seg-label.on {
+      fill: #ffffff;
+    }
+
+    /* IC Output Table */
+    .outputs-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .outputs-header {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .output-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .output-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+    }
+
+    .pin-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .pin-state {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 3px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .pin-state.low {
+      background: var(--low-bg);
+      color: var(--low-text);
+      border-color: var(--low-border);
+    }
+
+    .pin-state.open {
+      background: var(--open-bg);
+      color: var(--open-text);
+      border-color: var(--open-border);
+    }
+
+    .active-low-note {
+      font-size: 0.86rem;
+      color: var(--muted);
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Simulasi BCD-to-7-Segment Decoder (IC 7447)</h1>
+        <p>Display LED Common Anode • Acuan: <em>Digital Systems: Principles and Applications</em> Ed. 12, §9-2, Gambar 9-8 (hlm. 668–669)</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnDemo" class="btn-primary" type="button">Mulai Demo</button>
+        <button id="btnCurrentPath" class="btn-secondary" type="button">Lihat jalur arus</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Kolom Kiri: Input BCD & Penjelasan -->
+      <section class="card">
+        <div class="card-title">
+          <span>Input BCD (4-Bit)</span>
+          <span class="badge-ic">IC 7447</span>
+        </div>
+
+        <div class="bcd-grid" aria-label="Tombol Input BCD">
+          <div class="bit-column">
+            <span class="bit-label">D</span>
+            <button id="btnD" class="bit-btn" type="button" data-bit="D" data-val="0" aria-label="Bit D (bobot 8)">0</button>
+            <span class="bit-weight">8</span>
+          </div>
+          <div class="bit-column">
+            <span class="bit-label">C</span>
+            <button id="btnC" class="bit-btn" type="button" data-bit="C" data-val="1" aria-label="Bit C (bobot 4)">1</button>
+            <span class="bit-weight">4</span>
+          </div>
+          <div class="bit-column">
+            <span class="bit-label">B</span>
+            <button id="btnB" class="bit-btn" type="button" data-bit="B" data-val="0" aria-label="Bit B (bobot 2)">0</button>
+            <span class="bit-weight">2</span>
+          </div>
+          <div class="bit-column">
+            <span class="bit-label">A</span>
+            <button id="btnA" class="bit-btn" type="button" data-bit="A" data-val="1" aria-label="Bit A (bobot 1)">1</button>
+            <span class="bit-weight">1</span>
+          </div>
+        </div>
+
+        <div class="readout-box" aria-live="polite">
+          <div class="readout-primary" id="readoutPrimary">
+            <span>DCBA = <span class="code-mono" id="codeText">0101</span>,</span>
+            <span class="digit-highlight" id="digitText">digit 5</span>
+          </div>
+          <div class="invalid-banner" id="invalidBanner">
+            <span>Di luar kode BCD satu digit</span>
+            <span class="pattern-tag">Pola keluaran IC</span>
+          </div>
+        </div>
+
+        <div class="current-path-panel" id="currentPathPanel">
+          <div class="current-path-title">Contoh Jalur Arus — Segmen a saat input 0101 (digit 5)</div>
+          <div class="flow-steps">
+            <span class="flow-node">+VCC</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">LED segmen a</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node">resistor pembatas</span>
+            <span class="flow-arrow">→</span>
+            <span class="flow-node low-node">keluaran a yang LOW</span>
+          </div>
+          <p class="current-path-note">
+            Pada input <strong>0101</strong>, keluaran <strong>a</strong> IC 7447 berada pada kondisi <strong>LOW</strong> sehingga arus mengalir dari +VCC melalui LED segmen a dan resistor pembatas menuju keluaran a. (Perbandingan common anode &amp; common cathode dibahas di Page 09.)
+          </p>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Display 7-Segment & Kondisi Keluaran IC -->
+      <section class="card">
+        <div class="card-title">
+          <span>Display &amp; Keluaran IC 7447</span>
+          <span class="badge-ic" id="patternModeBadge">Common Anode (+VCC)</span>
+        </div>
+
+        <div class="display-output-grid">
+          <div class="seven-seg-housing">
+            <div class="ca-header">Common Anode (+VCC)</div>
+            <svg id="sevenSegSvg" viewBox="0 0 220 340" role="img" aria-label="Tampilan Seven Segment">
+              <!-- Segmen a (atas) -->
+              <polygon id="seg-a" class="segment" points="48,26 172,26 156,46 64,46" />
+              <text id="lbl-a" class="seg-label" x="110" y="14">a</text>
+
+              <!-- Segmen b (kanan atas) -->
+              <polygon id="seg-b" class="segment" points="180,34 196,50 186,154 168,140" />
+              <text id="lbl-b" class="seg-label" x="206" y="96">b</text>
+
+              <!-- Segmen c (kanan bawah) -->
+              <polygon id="seg-c" class="segment" points="184,182 164,196 154,300 172,314" />
+              <text id="lbl-c" class="seg-label" x="196" y="250">c</text>
+
+              <!-- Segmen d (bawah) -->
+              <polygon id="seg-d" class="segment" points="44,304 148,304 162,324 28,324" />
+              <text id="lbl-d" class="seg-label" x="96" y="335">d</text>
+
+              <!-- Segmen e (kiri bawah) -->
+              <polygon id="seg-e" class="segment" points="32,182 50,196 40,300 22,314" />
+              <text id="lbl-e" class="seg-label" x="12" y="250">e</text>
+
+              <!-- Segmen f (kiri atas) -->
+              <polygon id="seg-f" class="segment" points="42,34 58,48 48,154 30,140" />
+              <text id="lbl-f" class="seg-label" x="18" y="96">f</text>
+
+              <!-- Segmen g (tengah) -->
+              <polygon id="seg-g" class="segment" points="52,160 166,160 178,170 164,180 50,180 38,170" />
+              <text id="lbl-g" class="seg-label" x="108" y="170">g</text>
+            </svg>
+          </div>
+
+          <div class="outputs-panel">
+            <div class="outputs-header">Kondisi Keluaran IC 7447</div>
+            <div class="output-list" id="outputList"></div>
+            <div class="active-low-note">
+              Keluaran IC 7447 bersifat <strong>aktif-LOW</strong>: segmen menyala saat keluaran ditarik ke <strong>LOW</strong>, dan padam saat keluaran <strong>TERBUKA</strong>.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Pola segmen IC 7447 berdasarkan Gambar 9-8(b) Tocci Ed. 12
+      const PATTERNS_7447 = {
+        0:  ["a", "b", "c", "d", "e", "f"],
+        1:  ["b", "c"],
+        2:  ["a", "b", "d", "e", "g"],
+        3:  ["a", "b", "c", "d", "g"],
+        4:  ["b", "c", "f", "g"],
+        5:  ["a", "c", "d", "f", "g"],
+        6:  ["c", "d", "e", "f", "g"],
+        7:  ["a", "b", "c"],
+        8:  ["a", "b", "c", "d", "e", "f", "g"],
+        9:  ["a", "b", "c", "f", "g"],
+        // Kode 1010–1111 (di luar BCD satu digit): pola khusus IC 7447 Gambar 9-8(b)
+        10: ["d", "e", "g"],
+        11: ["c", "d", "g"],
+        12: ["b", "e", "g"],
+        13: ["a", "d", "g"],
+        14: ["d", "e", "f", "g"],
+        15: []
+      };
+
+      const SEGMENTS = ["a", "b", "c", "d", "e", "f", "g"];
+      const state = { D: 0, C: 1, B: 0, A: 1 };
+
+      const btnMap = {
+        D: document.getElementById("btnD"),
+        C: document.getElementById("btnC"),
+        B: document.getElementById("btnB"),
+        A: document.getElementById("btnA")
+      };
+
+      const codeText = document.getElementById("codeText");
+      const digitText = document.getElementById("digitText");
+      const invalidBanner = document.getElementById("invalidBanner");
+      const outputList = document.getElementById("outputList");
+      const btnDemo = document.getElementById("btnDemo");
+      const btnCurrentPath = document.getElementById("btnCurrentPath");
+      const currentPathPanel = document.getElementById("currentPathPanel");
+      const patternModeBadge = document.getElementById("patternModeBadge");
+
+      // Bangun baris keluaran a–g
+      const outputStateEls = {};
+      SEGMENTS.forEach((seg) => {
+        const row = document.createElement("div");
+        row.className = "output-row";
+
+        const label = document.createElement("span");
+        label.className = "pin-name";
+        label.textContent = "Keluaran " + seg;
+
+        const badge = document.createElement("span");
+        badge.className = "pin-state open";
+        badge.id = "out-" + seg;
+        badge.textContent = "TERBUKA";
+
+        row.appendChild(label);
+        row.appendChild(badge);
+        outputList.appendChild(row);
+        outputStateEls[seg] = badge;
+      });
+
+      function render() {
+        const codeStr = `${state.D}${state.C}${state.B}${state.A}`;
+        const value = state.D * 8 + state.C * 4 + state.B * 2 + state.A * 1;
+        const activeSegments = new Set(PATTERNS_7447[value] || []);
+
+        // Update tombol input
+        ["D", "C", "B", "A"].forEach((bit) => {
+          const btn = btnMap[bit];
+          const val = state[bit];
+          btn.textContent = val;
+          btn.setAttribute("data-val", String(val));
+        });
+
+        // Update teks kode dan digit
+        codeText.textContent = codeStr;
+        if (value <= 9) {
+          digitText.textContent = "digit " + value;
+          digitText.style.display = "inline";
+          invalidBanner.classList.remove("visible");
+          patternModeBadge.textContent = "Common Anode (+VCC)";
+        } else {
+          digitText.style.display = "none";
+          invalidBanner.classList.add("visible");
+          patternModeBadge.textContent = "Pola keluaran IC";
+        }
+
+        // Update 7-segment display dan kondisi keluaran IC
+        SEGMENTS.forEach((seg) => {
+          const isOn = activeSegments.has(seg);
+          const segEl = document.getElementById("seg-" + seg);
+          const lblEl = document.getElementById("lbl-" + seg);
+          const outEl = outputStateEls[seg];
+
+          segEl.classList.toggle("on", isOn);
+          lblEl.classList.toggle("on", isOn);
+
+          if (isOn) {
+            outEl.textContent = "LOW";
+            outEl.classList.remove("open");
+            outEl.classList.add("low");
+          } else {
+            outEl.textContent = "TERBUKA";
+            outEl.classList.remove("low");
+            outEl.classList.add("open");
+          }
+        });
+      }
+
+      // Event listener tombol bit D, C, B, A
+      ["D", "C", "B", "A"].forEach((bit) => {
+        btnMap[bit].addEventListener("click", () => {
+          state[bit] = state[bit] === 0 ? 1 : 0;
+          render();
+        });
+      });
+
+      // Tombol Mulai Demo -> set ke 0001
+      btnDemo.addEventListener("click", () => {
+        state.D = 0;
+        state.C = 0;
+        state.B = 0;
+        state.A = 1;
+        render();
+      });
+
+      // Tombol Lihat jalur arus -> tampil/sembunyikan penjelasan jalur arus segmen a pada 0101
+      btnCurrentPath.addEventListener("click", () => {
+        const isVisible = currentPathPanel.classList.toggle("visible");
+        btnCurrentPath.classList.toggle("active", isVisible);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
+
